@@ -1,0 +1,44 @@
+name: RAG Eval Gate
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  rag-evals:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # 1. Retrieval ACL & Freshness Gate (Python, deterministic, $0 cost)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run Retrieval ACL & Freshness Tests
+        run: |
+          pip install pytest
+          pytest -v rag_retrieval_acl_test.py
+
+      # 2. Generation Gate (Promptfoo pinned version, never @latest)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Promptfoo RAG Generation Eval
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npx --yes promptfoo@0.127.0 eval -c rag-eval.yaml --no-cache -o rag-eval-results.json
+
+      - name: Upload RAG Eval Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rag-eval-results
+          path: rag-eval-results.json
+          retention-days: 14
