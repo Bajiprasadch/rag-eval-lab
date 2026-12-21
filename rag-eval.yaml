@@ -13,7 +13,7 @@ prompts:
     Question: {{question}}
 
 providers:
-  - id: google:gemini-2.5-flash # Swap with your pinned model provider
+  - id: google:gemini-3.5-flash-lite # Swap with your pinned model provider
 
 tests:
   # 1. Groundedness + Citation check
