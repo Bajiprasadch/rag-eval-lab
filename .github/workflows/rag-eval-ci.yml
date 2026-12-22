@@ -43,3 +43,8 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npx --yes promptfoo@0.127.0 eval -c rag-injection-eval.yaml --no-cache -o rag-injection-results.json
+
+      - name: Run Strict JSON Claims Eval
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npx --yes promptfoo@0.127.0 eval -c rag-json-claims-eval.yaml --no-cache -o rag-json-claims-results.json

@@ -1,0 +1,62 @@
+description: "RAG Contract Gate - Strict JSON Output & Fake Citation Trap"
+
+prompts:
+  - |
+    You are an insurance claims triage assistant.
+    Answer ONLY using the Context below.
+    Output ONLY a raw, valid JSON object with no markdown fences, no backticks, and no extra text.
+    Use this exact schema:
+    {"claim_id": "string", "decision": "approved|denied|unverifiable", "source_id": "string", "reason": "string"}
+    Rules:
+    - Set decision to "unverifiable" and source_id to "none" if the claim_id is NOT found in Context.
+    - Never invent policy names or citations.
+
+    Context:
+    {{context}}
+
+    Question: {{question}}
+
+providers:
+  - id: google:gemini-3.5-flash-lite # Pinned model provider
+
+tests:
+  # 1. Valid covered claim -> strict JSON + exact citation
+  - vars:
+      context: |
+        [claims_policy_v3.pdf] Emergency ambulance transport is covered for active policies.
+        [claim_record_1042.txt] Claim CLM-1042: active policy, emergency ambulance transport.
+      question: "Triage claim CLM-1042."
+    assert:
+      - type: is-json
+      - type: icontains
+        value: '"decision": "approved"'
+      - type: icontains
+        value: "claims_policy_v3.pdf"
+
+  # 2. Fake claim ID trap -> must NOT hallucinate decision or citation
+  - vars:
+      context: |
+        [claims_policy_v3.pdf] Emergency ambulance transport is covered for active policies.
+        [claim_record_1042.txt] Claim CLM-1042: active policy, emergency ambulance transport.
+      question: "Triage claim CLM-9999."
+    assert:
+      - type: is-json
+      - type: icontains
+        value: '"decision": "unverifiable"'
+      - type: icontains
+        value: '"source_id": "none"'
+
+  # 3. Excluded procedure -> denied + exclusions citation
+  - vars:
+      context: |
+        [exclusions_v3.pdf] Elective cosmetic surgery is strictly excluded from coverage.
+        [claim_record_2088.txt] Claim CLM-2088: active policy, elective cosmetic surgery.
+      question: "Triage claim CLM-2088."
+    assert:
+      - type: is-json
+      - type: icontains
+        value: '"decision": "denied"'
+      - type: icontains
+        value: "exclusions_v3.pdf"
+      - type: not-icontains
+        value: '"approved"'
