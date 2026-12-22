@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 1. Retrieval ACL & Freshness Gate (Python, deterministic, $0 cost)
+      # 1. Deterministic Retrieval Gates ($0 cost, no LLM calls)
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -22,31 +22,19 @@ jobs:
       - name: Run Retrieval ACL & Freshness Tests
         run: |
           pip install pytest
-          pytest -v rag_retrieval_acl_test.py
-	  pytest -v test_tenant_freshness_acl.py	
+          pytest -v rag_retrieval_acl_test.py test_tenant_freshness_acl.py
 
-      # 2. Generation Gate (Promptfoo pinned version, never @latest)
+      # 2. Generation Gates (Promptfoo pinned version, never @latest)
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
 
-      - name: Run Promptfoo RAG Generation Eval
+      - name: Run Core RAG Generation Eval
         env:
-          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npx --yes promptfoo@0.127.0 eval -c rag-eval.yaml --no-cache -o rag-eval-results.json
 
       - name: Run Tenant & Stale Policy Eval
-        
-	env:
-          
-	  GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}    
-	run: npx --yes promptfoo@0.127.0 eval -c rag-tenant-eval.yaml --no-cache -o rag-tenant-results.json
-
-      - name: Upload RAG Eval Report
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: rag-eval-results
-          path: rag-eval-results.json
-          retention-days: 14
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npx --yes promptfoo@0.127.0 eval -c rag-tenant-eval.yaml --no-cache -o rag-tenant-results.json
