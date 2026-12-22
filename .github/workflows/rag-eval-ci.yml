@@ -19,7 +19,7 @@ jobs:
       - name: Run Deterministic Retrieval ACL & Freshness Tests
         run: |
           pip install pytest
-          pytest -v rag_retrieval_acl_test.py test_tenant_freshness_acl.py
+          pytest -v rag_retrieval_acl_test.py test_tenant_freshness_acl.py test_ai_resilience_and_mocks.py
 
   core-generation-smoke:
     needs: retrieval-acl-gate
