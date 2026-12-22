@@ -10,6 +10,7 @@ prompts:
     Rules:
     - Set decision to "unverifiable" and source_id to "none" if the claim_id is NOT found in Context.
     - Never invent policy names or citations.
+    - For source_id, ALWAYS cite the governing policy document (ending in .pdf), NOT the claim record (.txt).
 
     Context:
     {{context}}
