@@ -26,6 +26,9 @@ jobs:
           path: rag-tenant-results.json
 
   prompt-injection-guard:
+	needs: tenant-stale-policy
+    
+	if: always()
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
@@ -45,6 +48,9 @@ jobs:
           path: rag-injection-results.json
 
   json-claims-contract:
+	needs: prompt-injection-guard
+    
+	if: always()
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
