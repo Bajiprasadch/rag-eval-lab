@@ -35,6 +35,12 @@ jobs:
           GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npx --yes promptfoo@0.127.0 eval -c rag-eval.yaml --no-cache -o rag-eval-results.json
+
+      - name: Run Tenant & Stale Policy Eval
+        
+	env:
+          
+	  GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}    
 	run: npx --yes promptfoo@0.127.0 eval -c rag-tenant-eval.yaml --no-cache -o rag-tenant-results.json
 
       - name: Upload RAG Eval Report
