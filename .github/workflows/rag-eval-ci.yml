@@ -1,50 +1,42 @@
-name: RAG Eval Gate
+name: RAG PR Gate
 
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
 
 jobs:
-  rag-evals:
-    timeout-minutes: 10
+  retrieval-acl-gate:
+    timeout-minutes: 5
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
-
-      # 1. Deterministic Retrieval Gates ($0 cost, no LLM calls)
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-
-      - name: Run Retrieval ACL & Freshness Tests
+      - name: Run Deterministic Retrieval ACL & Freshness Tests
         run: |
           pip install pytest
           pytest -v rag_retrieval_acl_test.py test_tenant_freshness_acl.py
 
-      # 2. Generation Gates (Promptfoo pinned version, never @latest)
+  core-generation-smoke:
+    needs: retrieval-acl-gate
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-
-      - name: Run Core RAG Generation Eval
+      - name: Run Core RAG Generation Smoke Eval
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npx --yes promptfoo@0.127.0 eval -c rag-eval.yaml --no-cache -o rag-eval-results.json
-
-      - name: Run Tenant & Stale Policy Eval
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: npx --yes promptfoo@0.127.0 eval -c rag-tenant-eval.yaml --no-cache -o rag-tenant-results.json
-
-      - name: Run Prompt Injection & Leak Eval
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: npx --yes promptfoo@0.127.0 eval -c rag-injection-eval.yaml --no-cache -o rag-injection-results.json
-
-      - name: Run Strict JSON Claims Eval
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: npx --yes promptfoo@0.127.0 eval -c rag-json-claims-eval.yaml --no-cache -o rag-json-claims-results.json
+      - name: Upload Core Eval Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-core-eval-results
+          path: rag-eval-results.json

@@ -1,0 +1,64 @@
+name: RAG Nightly Security & Contract Gate
+
+on:
+  schedule:
+    - cron: '30 2 * * *' # Daily at 02:30 UTC (08:00 AM IST)
+  workflow_dispatch:
+
+jobs:
+  tenant-stale-policy:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Tenant & Stale Policy Eval
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npx --yes promptfoo@0.127.0 eval -c rag-tenant-eval.yaml --no-cache -o rag-tenant-results.json
+      - name: Upload Tenant Eval Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-tenant-results
+          path: rag-tenant-results.json
+
+  prompt-injection-guard:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Prompt Injection & Leak Eval
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npx --yes promptfoo@0.127.0 eval -c rag-injection-eval.yaml --no-cache -o rag-injection-results.json
+      - name: Upload Injection Eval Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-injection-results
+          path: rag-injection-results.json
+
+  json-claims-contract:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Strict JSON Claims Eval
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npx --yes promptfoo@0.127.0 eval -c rag-json-claims-eval.yaml --no-cache -o rag-json-claims-results.json
+      - name: Upload JSON Claims Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-json-claims-results
+          path: rag-json-claims-results.json
