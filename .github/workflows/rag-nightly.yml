@@ -10,17 +10,18 @@ jobs:
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
+          package-manager-cache: false
       - name: Run Tenant & Stale Policy Eval
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npx --yes promptfoo@0.127.0 eval -c rag-tenant-eval.yaml --no-cache -o rag-tenant-results.json
       - name: Upload Tenant Eval Report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rag-tenant-results
           path: rag-tenant-results.json
@@ -31,17 +32,18 @@ jobs:
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
+          package-manager-cache: false
       - name: Run Prompt Injection & Leak Eval
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npx --yes promptfoo@0.127.0 eval -c rag-injection-eval.yaml --no-cache -o rag-injection-results.json
       - name: Upload Injection Eval Report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rag-injection-results
           path: rag-injection-results.json
@@ -52,17 +54,18 @@ jobs:
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
+          package-manager-cache: false
       - name: Run Strict JSON Claims Eval
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npx --yes promptfoo@0.127.0 eval -c rag-json-claims-eval.yaml --no-cache -o rag-json-claims-results.json
       - name: Upload JSON Claims Report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rag-json-claims-results
           path: rag-json-claims-results.json
