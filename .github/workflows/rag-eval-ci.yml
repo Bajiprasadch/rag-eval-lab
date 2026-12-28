@@ -43,7 +43,7 @@ jobs:
           path: rag-eval-results.json
       - name: Publish InfoSec Scorecard to Step Summary
         if: always()
-        run: |
+        run: python3 write_infosec_summary.py
           python3 - << 'EOF'
           import json, os
 
