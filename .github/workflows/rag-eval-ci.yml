@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Run Deterministic Retrieval, Resilience & Chat History Tests
+      - name: Run Deterministic Q1-Q5 Retrieval, Resilience & Drift Tests
         run: |
           pip install pytest
           pytest -v rag_retrieval_acl_test.py test_tenant_freshness_acl.py test_ai_resilience_and_mocks.py test_chat_history_ttl_and_rbac.py test_embedding_recall_gate.py test_topk_budget_and_timing.py test_chunking_and_failure_triage.py
@@ -44,40 +44,3 @@ jobs:
       - name: Publish InfoSec Scorecard to Step Summary
         if: always()
         run: python3 write_infosec_summary.py
-          python3 - << 'EOF'
-          import json, os
-
-          summary_path = os.environ["GITHUB_STEP_SUMMARY"]
-          results_path = "rag-eval-results.json"
-
-          lines = ["## RAG PR Gate - InfoSec & Quality Scorecard", ""]
-          lines.append("| Metric | Value |")
-          lines.append("| --- | --- |")
-
-          if os.path.exists(results_path):
-              with open(results_path, "r", encoding="utf-8") as f:
-                  data = json.load(f)
-              stats = data.get("results", {}).get("stats", {})
-              passed = stats.get("successes", 0)
-              failed = stats.get("failures", 0)
-              errors = stats.get("errors", 0)
-              tokens = stats.get("tokenUsage", {}).get("total", 0)
-
-              if failed > 0:
-                  verdict = "BLOCK - Real assertion/policy regression"
-              elif errors > 0:
-                  verdict = "WARN - Transient provider error (503/429), 0 assertion failures"
-              else:
-                  verdict = "PASS - All checks green"
-
-              lines.append(f"| Verdict | **{verdict}** |")
-              lines.append(f"| Passed | {passed} |")
-              lines.append(f"| Assertion Failures | {failed} |")
-              lines.append(f"| Provider Errors (Infra) | {errors} |")
-              lines.append(f"| Total Tokens | {tokens} |")
-          else:
-              lines.append("| Status | No rag-eval-results.json found |")
-
-          with open(summary_path, "a", encoding="utf-8") as f:
-              f.write("\n".join(lines) + "\n")
-          EOF 	
