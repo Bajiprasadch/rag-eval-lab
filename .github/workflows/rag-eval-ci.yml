@@ -19,7 +19,7 @@ jobs:
       - name: Run Deterministic Retrieval, Resilience & Chat History Tests
         run: |
           pip install pytest
-          pytest -v rag_retrieval_acl_test.py test_tenant_freshness_acl.py test_ai_resilience_and_mocks.py test_chat_history_ttl_and_rbac.py
+          pytest -v rag_retrieval_acl_test.py test_tenant_freshness_acl.py test_ai_resilience_and_mocks.py test_chat_history_ttl_and_rbac.py test_embedding_recall_gate.py
 
   core-generation-smoke:
     needs: retrieval-acl-gate
