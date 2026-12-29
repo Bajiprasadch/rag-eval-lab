@@ -69,3 +69,25 @@ jobs:
         with:
           name: rag-json-claims-results
           path: rag-json-claims-results.json
+
+  pii-latency-upgrade-gate:
+    needs: json-claims-contract
+    if: always()
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Run PII, Live Latency SLA & v1/v2 Upgrade Gate
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: npx --yes promptfoo@0.127.0 eval -c rag-pii-latency-eval.yaml --no-cache -o rag-pii-latency-results.json
+      - name: Upload PII & Latency Eval Report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rag-pii-latency-results
+          path: rag-pii-latency-results.json
