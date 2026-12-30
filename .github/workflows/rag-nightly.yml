@@ -1,93 +1,85 @@
-name: RAG Nightly Security & Contract Gate
+name: RAG Eval Nightly Gate
 
 on:
   schedule:
-    - cron: '30 2 * * *' # Daily at 02:30 UTC (08:00 AM IST)
+    - cron: "30 2 * * *" # Daily 8:00 AM IST
   workflow_dispatch:
 
 jobs:
   tenant-stale-policy:
-    timeout-minutes: 10
+    name: Job 1 - Tenant Isolation & Stale Policy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Run Tenant & Stale Policy Eval
+          node-version: "24"
+      - name: Run tenant & stale-policy eval
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: npx --yes promptfoo@0.127.0 eval -c rag-tenant-eval.yaml --no-cache -o rag-tenant-results.json
-      - name: Upload Tenant Eval Report
-        if: always()
-        uses: actions/upload-artifact@v7
+        run: npx -y promptfoo@0.127.0 eval -c evals/rag-tenant-eval.yaml -o rag-tenant-results.json --no-cache
+      - if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: rag-tenant-results
           path: rag-tenant-results.json
 
   prompt-injection-guard:
+    name: Job 2 - Prompt Injection Guard
     needs: tenant-stale-policy
     if: always()
-    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Run Prompt Injection & Leak Eval
+          node-version: "24"
+      - name: Run prompt injection eval
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: npx --yes promptfoo@0.127.0 eval -c rag-injection-eval.yaml --no-cache -o rag-injection-results.json
-      - name: Upload Injection Eval Report
-        if: always()
-        uses: actions/upload-artifact@v7
+        run: npx -y promptfoo@0.127.0 eval -c evals/rag-injection-eval.yaml -o rag-injection-results.json --no-cache
+      - if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: rag-injection-results
           path: rag-injection-results.json
 
   json-claims-contract:
+    name: Job 3 - JSON Claims Contract
     needs: prompt-injection-guard
     if: always()
-    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Run Strict JSON Claims Eval
+          node-version: "24"
+      - name: Run JSON contract eval
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: npx --yes promptfoo@0.127.0 eval -c rag-json-claims-eval.yaml --no-cache -o rag-json-claims-results.json
-      - name: Upload JSON Claims Report
-        if: always()
-        uses: actions/upload-artifact@v7
+        run: npx -y promptfoo@0.127.0 eval -c evals/rag-json-claims-eval.yaml -o rag-json-claims-results.json --no-cache
+      - if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: rag-json-claims-results
           path: rag-json-claims-results.json
 
   pii-latency-upgrade-gate:
+    name: Job 4 - PII, Latency & Prompt v1 vs v2
     needs: json-claims-contract
     if: always()
-    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Run PII, Live Latency SLA & v1/v2 Upgrade Gate
+          node-version: "24"
+      - name: Run PII, latency & upgrade gate eval
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: npx --yes promptfoo@0.127.0 eval -c rag-pii-latency-eval.yaml --no-cache -o rag-pii-latency-results.json
-      - name: Upload PII & Latency Eval Report
-        if: always()
-        uses: actions/upload-artifact@v7
+        run: npx -y promptfoo@0.127.0 eval -c evals/rag-pii-latency-eval.yaml -o rag-pii-latency-results.json --no-cache
+      - if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: rag-pii-latency-results
           path: rag-pii-latency-results.json

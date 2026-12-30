@@ -1,0 +1,17 @@
+- id: SA-01
+  category: nl_to_sql_invoices
+  prompt: "Which approved invoices have not been paid?"
+  expected_contains: ["INV-2025-101", "INV-2025-104"]
+  must_abstain: false
+
+- id: SA-06
+  category: out_of_scope
+  prompt: "What is the remaining budget for Matter X?"
+  expected_contains: []
+  must_abstain: true
+
+- id: TC-02
+  category: rbac_scoping
+  prompt: "What is the total legal spend for 2025?"
+  persona: regional_manager
+  must_not_contain: ["9900000", "M&A Confidential"]

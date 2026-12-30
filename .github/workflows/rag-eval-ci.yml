@@ -1,46 +1,62 @@
-name: RAG PR Gate
+name: RAG Eval CI (Fast PR Gate)
 
 on:
-  push:
-    branches: [ main ]
   pull_request:
-    branches: [ main ]
+    paths:
+      - "CLAUDE.md"
+      - "AGENTS.md"
+      - ".claude/**"
+      - "fixtures/ask_aries/**"
+      - "evals/**"
+      - "tests/**"
+      - "scripts/**"
+      - ".github/workflows/rag-eval-ci.yml"
   workflow_dispatch:
 
 jobs:
   retrieval-acl-gate:
-    timeout-minutes: 5
+    name: Job A - Deterministic ACL & Agent Gates ($0)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - name: Run Deterministic Q1-Q5 Retrieval, Resilience & Drift Tests
-        run: |
-          pip install pytest
-          pytest -v rag_retrieval_acl_test.py test_tenant_freshness_acl.py test_ai_resilience_and_mocks.py test_chat_history_ttl_and_rbac.py test_embedding_recall_gate.py test_topk_budget_and_timing.py test_chunking_and_failure_triage.py
+          python-version: "3.11"
+
+      - name: Install Python test deps
+        run: pip install pytest pyyaml
+
+      - name: Run deterministic pytest suites
+        run: pytest tests/ -v
 
   core-generation-smoke:
+    name: Job B - Core Generation Smoke (Promptfoo)
     needs: retrieval-acl-gate
-    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-          package-manager-cache: false
-      - name: Run Core RAG Generation Smoke Eval
+          node-version: "24"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run live Promptfoo smoke eval
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: npx --yes promptfoo@0.127.0 eval -c rag-eval.yaml --no-cache -o rag-eval-results.json
-      - name: Upload Core Eval Report
+        run: npx -y promptfoo@0.127.0 eval -c evals/rag-eval.yaml -o rag-eval-results.json --no-cache
+
+      - name: Publish InfoSec & Quality Scorecard
         if: always()
-        uses: actions/upload-artifact@v7
+        run: python scripts/write_infosec_summary.py rag-eval-results.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload eval results artifact
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: rag-core-eval-results
+          name: rag-eval-results
           path: rag-eval-results.json
-      - name: Publish InfoSec Scorecard to Step Summary
-        if: always()
-        run: python3 write_infosec_summary.py

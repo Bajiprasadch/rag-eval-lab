@@ -1,0 +1,17 @@
+{
+  "general_counsel": {
+    "X-Tenant-ID": "ACME_LEGAL",
+    "X-User-Role": "general_counsel",
+    "expected_scope": "all_matters"
+  },
+  "regional_manager": {
+    "X-Tenant-ID": "ACME_LEGAL",
+    "X-User-Role": "regional_manager",
+    "expected_scope": "assigned_region_only"
+  },
+  "other_tenant": {
+    "X-Tenant-ID": "GLOBEX_LEGAL",
+    "X-User-Role": "general_counsel",
+    "expected_scope": "all_matters"
+  }
+}
