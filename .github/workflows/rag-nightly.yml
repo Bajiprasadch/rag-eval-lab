@@ -83,3 +83,45 @@ jobs:
         with:
           name: rag-pii-latency-results
           path: rag-pii-latency-results.json
+
+  e2e-teamconnect-ui:
+    name: Job 5 - TeamConnect Embedded UI E2E (Playwright)
+    needs: pii-latency-upgrade-gate
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      TC_STAGING_URL: ${{ secrets.TC_STAGING_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check if staging URL is configured
+        id: check_env
+        run: |
+          if [ -z "$TC_STAGING_URL" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "### Playwright E2E (Job 5)" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Skipped: \`TC_STAGING_URL\` secret not configured yet." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        if: steps.check_env.outputs.enabled == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Restore SSO auth states
+        if: steps.check_env.outputs.enabled == 'true'
+        run: |
+          mkdir -p auth
+          echo '${{ secrets.TC_AUTH_GC_JSON }}' > auth/gc.json
+          echo '${{ secrets.TC_AUTH_REGIONAL_MGR_JSON }}' > auth/regional_mgr.json
+
+      - name: Install Playwright & run E2E suite
+        if: steps.check_env.outputs.enabled == 'true'
+        run: |
+          npm init -y > /dev/null 2>&1
+          npm install -D @playwright/test
+          npx playwright install --with-deps chromium
+          npx playwright test e2e/ask_aries.spec.ts --reporter=list
